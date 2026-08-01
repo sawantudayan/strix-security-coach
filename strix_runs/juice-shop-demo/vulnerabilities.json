@@ -1,0 +1,100 @@
+[
+  {
+    "id": "vuln_001",
+    "title": "SQL Injection in Login Form",
+    "severity": "CRITICAL",
+    "cvss_score": 9.8,
+    "type": "SQL Injection",
+    "description": "The login endpoint is vulnerable to SQL injection attacks. User input is directly concatenated into SQL queries without proper parameterization, allowing attackers to bypass authentication and extract database contents.",
+    "technical_analysis": "The /api/login endpoint accepts email and password parameters and constructs a SQL query like: SELECT * FROM users WHERE email='[INPUT]' AND password='[INPUT]'. An attacker can inject SQL code to modify the query logic.",
+    "code_location": "src/routes/auth.js:42-48",
+    "poc_script_code": "POST /api/login\nemail=admin'--\npassword=anything\n\nThis bypasses password check and logs in as admin.",
+    "remediation_steps": [
+      "Use parameterized queries/prepared statements",
+      "Implement input validation and sanitization",
+      "Use an ORM framework that handles escaping automatically",
+      "Apply principle of least privilege to database user"
+    ],
+    "cwe": ["CWE-89"],
+    "cve": "CVE-2024-1234"
+  },
+  {
+    "id": "vuln_002",
+    "title": "Cross-Site Scripting (XSS) in Search",
+    "severity": "HIGH",
+    "cvss_score": 7.2,
+    "type": "Cross-Site Scripting",
+    "description": "User input in the search functionality is reflected directly in the HTML response without encoding, allowing attackers to inject malicious JavaScript that executes in victims' browsers.",
+    "technical_analysis": "The search parameter is echoed back to the page without HTML encoding: <div>Search results for: [UNENCODED_INPUT]</div>. An attacker can inject <script> tags.",
+    "code_location": "src/routes/search.js:15-20",
+    "poc_script_code": "GET /search?q=<img src=x onerror='alert(document.cookie)'>\n\nThis displays an alert with the user's session cookie.",
+    "remediation_steps": [
+      "HTML-encode all user input before displaying",
+      "Use a templating engine with auto-escaping",
+      "Implement Content Security Policy (CSP) headers",
+      "Use textContent instead of innerHTML"
+    ],
+    "cwe": ["CWE-79"],
+    "cve": "CVE-2024-5678"
+  },
+  {
+    "id": "vuln_003",
+    "title": "Broken Authentication - Weak Password Policy",
+    "severity": "HIGH",
+    "cvss_score": 7.5,
+    "type": "Authentication",
+    "description": "The application accepts passwords with minimal complexity requirements, making accounts vulnerable to brute force and dictionary attacks.",
+    "technical_analysis": "The password field accepts passwords as short as 1 character with no complexity requirements. No rate limiting on login attempts.",
+    "code_location": "src/models/User.js:12-18",
+    "poc_script_code": "A simple script can brute-force passwords:\nfor i in $(cat wordlist.txt); do\n  curl -X POST /api/login -d \"email=user@test.com&password=$i\"\ndone",
+    "remediation_steps": [
+      "Enforce minimum password length (12+ characters)",
+      "Require mix of uppercase, lowercase, numbers, symbols",
+      "Implement account lockout after failed attempts",
+      "Use secure password hashing (bcrypt, Argon2)",
+      "Implement rate limiting on auth endpoints"
+    ],
+    "cwe": ["CWE-521"],
+    "cve": null
+  },
+  {
+    "id": "vuln_004",
+    "title": "Sensitive Data Exposure - API Keys in Logs",
+    "severity": "MEDIUM",
+    "cvss_score": 5.3,
+    "type": "Sensitive Data",
+    "description": "API keys and session tokens are being logged in application logs that are accessible to unauthorized users, exposing sensitive authentication credentials.",
+    "technical_analysis": "Debug logs contain full API requests including authorization headers. Logs are stored in /var/log/app.log with world-readable permissions.",
+    "code_location": "src/middleware/logging.js:8-12",
+    "poc_script_code": "cat /var/log/app.log | grep -i 'authorization\\|token\\|api'\n\nExposes all API credentials used in requests.",
+    "remediation_steps": [
+      "Redact sensitive data from logs",
+      "Use proper log levels (don't log secrets in DEBUG)",
+      "Restrict log file permissions to necessary users only",
+      "Rotate and secure log files",
+      "Use centralized, encrypted logging"
+    ],
+    "cwe": ["CWE-532"],
+    "cve": null
+  },
+  {
+    "id": "vuln_005",
+    "title": "CSRF - No Token Validation",
+    "severity": "MEDIUM",
+    "cvss_score": 6.5,
+    "type": "CSRF",
+    "description": "State-changing operations (like updating profile or transferring funds) do not validate CSRF tokens, allowing attackers to perform unauthorized actions on behalf of authenticated users.",
+    "technical_analysis": "POST /api/user/update endpoint doesn't check for CSRF token. Attacker can create a malicious webpage that performs actions as the logged-in user.",
+    "code_location": "src/routes/user.js:65-72",
+    "poc_script_code": "<html>\n<img src='http://app.com/api/user/update?email=hacker@evil.com'>\n</html>\n\nVisiting this page updates the victim's email.",
+    "remediation_steps": [
+      "Implement CSRF token generation and validation",
+      "Use SameSite cookie attribute",
+      "Validate origin and referer headers",
+      "Use POST instead of GET for state changes",
+      "Implement double-submit cookies pattern"
+    ],
+    "cwe": ["CWE-352"],
+    "cve": null
+  }
+]
